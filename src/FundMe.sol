@@ -2,13 +2,16 @@
 pragma solidity ^0.8.18;
 
 import {PriceConverter} from "./PriceConverter.sol";
+import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/interfaces/AggregatorV3Interface.sol";
 
 contract FundMe {
+    
     using PriceConverter for uint;
     address[] public funders;
     address public immutable i_owner;
     mapping(address => uint) public addressToAmountFunded;
     uint public constant MINIMUM_USD = 1 ether;
+    AggregatorV3Interface private s_priceFeed;
 
     error FunMe__NotOwner();
     error FunMe__NotEnoughETH();
@@ -21,12 +24,17 @@ contract FundMe {
         _;
     }
 
-    constructor() {
+    constructor(address priceFeed) {
         i_owner = msg.sender;
+        s_priceFeed = AggregatorV3Interface(priceFeed);
+    }
+
+    function getVersion() public view returns (uint256) {
+        return s_priceFeed.version();
     }
 
     function fund() public payable {
-        if (msg.value.getConversionRate() < MINIMUM_USD) {
+        if (msg.value.getConversionRate(s_priceFeed) < MINIMUM_USD) {
             revert FunMe__NotEnoughETH();
         }
 
