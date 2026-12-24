@@ -9,9 +9,10 @@ contract FundMe {
 
     uint public constant MINIMUM_USD = 1 ether;
     address private immutable i_owner;
+
+    AggregatorV3Interface private s_priceFeed;
     address[] private s_funders;
     mapping(address => uint) private s_addressToAmountFunded;
-    AggregatorV3Interface private s_priceFeed;
 
     error FunMe__NotOwner();
     error FunMe__NotEnoughETH();
@@ -60,6 +61,19 @@ contract FundMe {
         }
     }
 
+    function cheaperWithdraw() public onlyOwner {
+        uint256 fundersLength = s_funders.length;
+        for(uint256 funderIndex = 0; funderIndex < fundersLength; funderIndex++) {
+            address funder = s_funders[funderIndex];
+            s_addressToAmountFunded[funder] = 0;
+        }
+        s_funders = new address[](0);
+        (bool callSuccess, ) = payable(msg.sender).call{
+            value: address(this).balance
+        }("");
+        require(callSuccess, "Call failed");
+    }
+
     function getVersion() public view returns (uint256) {
         return s_priceFeed.version();
     }
@@ -76,5 +90,9 @@ contract FundMe {
 
     function getOwner() public view returns (address) {
         return i_owner;
+    }
+
+    function getPriceFeed() public view returns (AggregatorV3Interface) {
+        return s_priceFeed;
     }
 }
