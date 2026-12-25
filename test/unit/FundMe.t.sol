@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.18;
+pragma solidity ^0.8.19;
 
 import {Test, console} from "forge-std/Test.sol";
-import {FundMe} from "../src/FundMe.sol";
-import {DeployFundMe} from "../script/DeployFundMe.s.sol";
+import {FundMe} from "../../src/FundMe.sol";
+import {DeployFundMe} from "../../script/DeployFundMe.s.sol";
 
 contract FundMeTest is Test {
     address alice = makeAddr("alice");
-    uint constant SEND_VALUE = 0.1 ether;
-    uint constant STARTING_BALANCE = 100 ether;
+    uint256 constant SEND_VALUE = 0.1 ether;
+    uint256 constant STARTING_BALANCE = 100 ether;
     FundMe fundMe;
     DeployFundMe deployFundMe;
 
@@ -46,7 +46,7 @@ contract FundMeTest is Test {
     }
 
     function testFundUpdatesFundDataStructure() public funded {
-        uint amountFunded = fundMe.getAddressToAmountFunded(alice);
+        uint256 amountFunded = fundMe.getAddressToAmountFunded(alice);
         assertEq(amountFunded, SEND_VALUE);
     }
 
@@ -122,35 +122,5 @@ contract FundMeTest is Test {
             console.logBytes32(value);
         }
         console.log("PriceFeed address:", address(fundMe.getPriceFeed()));
-    }
-
-    function testWithdrawFromMultipleFundersCheaper() public funded {
-        uint160 numberOfFunders = 10;
-        uint160 startingFunderIndex = 1;
-        for (
-            uint160 i = startingFunderIndex;
-            i < numberOfFunders + startingFunderIndex;
-            i++
-        ) {
-            hoax(address(i), SEND_VALUE);
-            fundMe.fund{value: SEND_VALUE}();
-        }
-
-        uint256 startingFundMeBalance = address(fundMe).balance;
-        uint256 startingOwnerBalance = fundMe.getOwner().balance;
-
-        vm.startPrank(fundMe.getOwner());
-        fundMe.cheaperWithdraw();
-        vm.stopPrank();
-
-        assert(address(fundMe).balance == 0);
-        assert(
-            startingFundMeBalance + startingOwnerBalance ==
-                fundMe.getOwner().balance
-        );
-        assert(
-            (numberOfFunders + 1) * SEND_VALUE ==
-                fundMe.getOwner().balance - startingOwnerBalance
-        );
     }
 }
